@@ -1,0 +1,102 @@
+@echo off
+setlocal enabledelayedexpansion
+
+:: Check if any targets were provided
+if "%~1"=="" goto usage
+if "%~1"=="-h" goto usage
+if "%~1"=="--help" goto usage
+
+goto start
+
+:usage
+echo Usage: rdq [OPTIONS] ^<file_or_folder1^> [file_or_folder2 ...]
+echo Delete files or folders with confirmation prompt.
+echo.
+echo Options:
+echo   -h, --help    Display this help and exit
+echo.
+echo Supports:
+echo   - Multiple targets: rdq file1.txt file2.txt folder1
+echo   - Wildcards: rdq *.txt *.log
+echo   - Mixed: rdq *.bak folder1 oldfile.txt
+echo.
+echo Examples:
+echo   rdq myfile.txt
+echo   rdq *.tmp
+echo   rdq folder1 folder2
+echo   rdq *.log backup_folder old.txt
+exit /b 0
+
+:start
+
+:loop
+if "%~1"=="" goto :end
+
+set "PATTERN=%~1"
+
+:: Check if pattern contains wildcards
+echo !PATTERN! | findstr /r "[*?]" >nul 2>&1
+if !errorlevel! equ 0 (
+    :: Wildcard pattern - expand and process each match
+    set "FOUND=0"
+    for %%F in ("!PATTERN!") do (
+        set "FOUND=1"
+        call :process "%%~F"
+    )
+    if !FOUND! equ 0 (
+        echo [SKIP] No matches for "!PATTERN!"
+        echo.
+    )
+) else (
+    :: No wildcards - process directly
+    call :process "!PATTERN!"
+)
+
+shift
+goto loop
+
+:end
+endlocal
+exit /b 0
+
+:process
+set "TARGET=%~1"
+
+if not exist "%TARGET%" (
+    echo [SKIP] "%TARGET%" does not exist.
+    echo.
+    goto :eof
+)
+
+:: Confirmation prompt (Enter = Yes)
+set /p CONFIRM="Delete "%TARGET%"? (Y/n) "
+if /i "%CONFIRM%"=="" set CONFIRM=Y
+if /i not "%CONFIRM%"=="Y" (
+    echo [SKIP] "%TARGET%" not deleted.
+    echo.
+    goto :eof
+)
+
+:: Delete folder
+if exist "%TARGET%\*" (
+    set "FILES=0"
+    set "DIRS=0"
+
+    :: Count files using temp variable
+    for /f %%A in ('dir /a-d /b /s "%TARGET%" 2^>nul ^| find /c /v ""') do set "FILES=%%A"
+    :: Count subfolders
+    for /f %%A in ('dir /ad /b /s "%TARGET%" 2^>nul ^| find /c /v ""') do set "DIRS=%%A"
+
+    rd /s /q "%TARGET%"
+
+    echo [DONE] Folder "%TARGET%" deleted
+    echo Files deleted: !FILES!
+    echo Subfolders deleted: !DIRS!
+) else (
+    del /f /q "%TARGET%"
+    echo [DONE] File "%TARGET%" deleted
+)
+
+echo.
+goto :eof
+
