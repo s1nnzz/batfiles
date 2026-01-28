@@ -5,7 +5,6 @@ setlocal enabledelayedexpansion
 if "%~1"=="" goto usage
 if "%~1"=="-h" goto usage
 if "%~1"=="--help" goto usage
-
 goto start
 
 :usage
@@ -31,7 +30,6 @@ exit /b 0
 
 :loop
 if "%~1"=="" goto :end
-
 set "PATTERN=%~1"
 
 :: Check if pattern contains wildcards
@@ -81,22 +79,46 @@ if /i not "%CONFIRM%"=="Y" (
 if exist "%TARGET%\*" (
     set "FILES=0"
     set "DIRS=0"
-
     :: Count files using temp variable
     for /f %%A in ('dir /a-d /b /s "%TARGET%" 2^>nul ^| find /c /v ""') do set "FILES=%%A"
     :: Count subfolders
     for /f %%A in ('dir /ad /b /s "%TARGET%" 2^>nul ^| find /c /v ""') do set "DIRS=%%A"
 
-    rd /s /q "%TARGET%"
+    rd /s /q "%TARGET%" 2>nul
 
-    echo [DONE] Folder "%TARGET%" deleted
-    echo Files deleted: !FILES!
-    echo Subfolders deleted: !DIRS!
+    :: Check if deletion succeeded
+    if exist "%TARGET%" (
+        echo [FAIL] Could not fully delete folder "%TARGET%"
+        echo        Some files may be in use or protected.
+    ) else (
+        echo [DONE] Folder "%TARGET%" deleted
+        echo        Files deleted: !FILES!
+        echo        Subfolders deleted: !DIRS!
+    )
 ) else (
-    del /f /q "%TARGET%"
-    echo [DONE] File "%TARGET%" deleted
+    del /f /q "%TARGET%" 2>nul
+
+    :: Check if deletion succeeded
+    if exist "%TARGET%" (
+        echo [FAIL] Could not delete file "%TARGET%"
+        echo        File may be in use or protected.
+    ) else (
+        echo [DONE] File "%TARGET%" deleted
+    )
 )
 
 echo.
 goto :eof
+```
 
+The key changes:
+
+1. Added `2>nul` after `rd /s /q` and `del /f /q` to suppress the error messages going to stderr (you can remove this if you want to see them)
+
+2. Added existence checks after both deletion commands—if the target still exists after attempting deletion, it reports `[FAIL]` instead of `[DONE]`
+
+Now it'll correctly show:
+```
+Delete "riget-zoo"? (Y/n)
+[FAIL] Could not fully delete folder "riget-zoo"
+       Some files may be in use or protected.
