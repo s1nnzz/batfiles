@@ -31,6 +31,14 @@ if exist "%D%\sub2\" (call :expect "cp -r dir" 1 1) else (call :expect "cp -r di
 call "%S%rm.bat" -f "%D%\b.txt" >nul
 if exist "%D%\b.txt" (call :expect "rm -f" 0 1) else (call :expect "rm -f" 1 1)
 
+:: A folder cannot be removed while it is a running process's current directory,
+:: so this exercises the [FAIL] branch without needing a second process.
+mkdir "%D%\busy"
+pushd "%D%\busy"
+call "%S%x.bat" -rf "%D%\busy" >nul
+call :expect "x exits 1 when a delete fails" "!errorlevel!" "1"
+popd
+
 pushd "%D%"
 for /f "usebackq delims=" %%a in (`call "%S%ff.bat" a.tx ^| %FINDEXE% /c "a.txt"`) do call :expect "ff" "%%a" "1"
 popd

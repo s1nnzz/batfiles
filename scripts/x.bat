@@ -3,6 +3,7 @@ setlocal enabledelayedexpansion
 
 :: Check if any targets were provided
 set "FORCE=0"
+set "FAILED=0"
 
 :flags
 if "%~1"=="-h" goto usage
@@ -65,8 +66,7 @@ shift
 goto loop
 
 :end
-endlocal
-exit /b 0
+endlocal & exit /b %FAILED%
 
 :process
 set "TARGET=%~1"
@@ -103,18 +103,20 @@ if exist "%TARGET%\*" (
     if exist "%TARGET%" (
         echo [FAIL] Could not fully delete folder "%TARGET%"
         echo        Some files may be in use or protected.
+        set "FAILED=1"
     ) else (
         echo [DONE] Folder "%TARGET%" deleted
         echo        Files deleted: !FILES!
         echo        Subfolders deleted: !DIRS!
     )
 ) else (
-    del /f /q "%TARGET%" 2>nul
+    del /f /q "%TARGET%" >nul 2>nul
 
     :: Check if deletion succeeded
     if exist "%TARGET%" (
         echo [FAIL] Could not delete file "%TARGET%"
         echo        File may be in use or protected.
+        set "FAILED=1"
     ) else (
         echo [DONE] File "%TARGET%" deleted
     )
