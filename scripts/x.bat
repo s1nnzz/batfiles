@@ -93,9 +93,9 @@ if exist "%TARGET%\*" (
     set "FILES=0"
     set "DIRS=0"
     :: Count files using temp variable
-    for /f %%A in ('dir /a-d /b /s "%TARGET%" 2^>nul ^| find /c /v ""') do set "FILES=%%A"
+    for /f %%A in ('dir /a-d /b /s "%TARGET%" 2^>nul ^| %SystemRoot%\System32\find.exe /c /v ""') do set "FILES=%%A"
     :: Count subfolders
-    for /f %%A in ('dir /ad /b /s "%TARGET%" 2^>nul ^| find /c /v ""') do set "DIRS=%%A"
+    for /f %%A in ('dir /ad /b /s "%TARGET%" 2^>nul ^| %SystemRoot%\System32\find.exe /c /v ""') do set "DIRS=%%A"
 
     rd /s /q "%TARGET%" 2>nul
 
@@ -122,16 +122,3 @@ if exist "%TARGET%\*" (
 
 echo.
 goto :eof
-```
-
-The key changes:
-
-1. Added `2>nul` after `rd /s /q` and `del /f /q` to suppress the error messages going to stderr (you can remove this if you want to see them)
-
-2. Added existence checks after both deletion commands—if the target still exists after attempting deletion, it reports `[FAIL]` instead of `[DONE]`
-
-Now it'll correctly show:
-```
-Delete "riget-zoo"? (Y/n)
-[FAIL] Could not fully delete folder "riget-zoo"
-       Some files may be in use or protected.
