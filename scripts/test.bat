@@ -72,6 +72,13 @@ call "%S%touch.bat" -- -dashed.txt
 if exist "-dashed.txt" (call :expect "touch -- ends options" 1 1) else (call :expect "touch -- ends options" 0 1)
 popd
 
+:: PowerShell resolves a bare command name to a .ps1 before a .bat, and a .ps1 on
+:: PATH is blocked by the default execution policy. A helper must not share a stem
+:: with the command it implements.
+set "SHADOW=none"
+for %%f in ("%S%*.ps1") do if exist "%S%%%~nf.bat" set "SHADOW=%%~nxf"
+call :expect "no .ps1 shadows a .bat command" "!SHADOW!" "none"
+
 rd /s /q "%D%" 2>nul
 echo.
 if %FAIL%==0 (echo All checks passed.) else (echo %FAIL% check^(s^) FAILED.)

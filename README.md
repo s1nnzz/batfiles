@@ -23,7 +23,7 @@ test
 ### `touch`
 
 GNU `touch` semantics, including the flags, the silence, and the exit codes.
-The work is done by `touch.ps1` — cmd splits arguments on commas, so
+The work is done by `touch-impl.ps1` — cmd splits arguments on commas, so
 `f{1,4}.txt` and `a,b.txt` never survive as far as a batch script.
 
 ```cmd

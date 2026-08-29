@@ -1,4 +1,4 @@
-# touch.ps1 - GNU touch semantics for cmd.exe. Invoked by touch.bat.
+# touch-impl.ps1 - GNU touch semantics for cmd.exe. Invoked by touch.bat.
 #
 # The logic lives here because cmd splits arguments on commas (so "a,b.txt" and
 # "f{1,4}.txt" never arrive intact) and has no brace expansion of its own.
