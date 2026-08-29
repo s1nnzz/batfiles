@@ -2,28 +2,39 @@
 setlocal enabledelayedexpansion
 
 :: Check if any targets were provided
-if "%~1"=="" goto usage
+set "FORCE=0"
+
+:flags
 if "%~1"=="-h" goto usage
 if "%~1"=="--help" goto usage
+if "%~1"=="-r" (shift & goto flags)
+if "%~1"=="-f" (set "FORCE=1" & shift & goto flags)
+if "%~1"=="-rf" (set "FORCE=1" & shift & goto flags)
+if "%~1"=="-fr" (set "FORCE=1" & shift & goto flags)
+if "%~1"=="--force" (set "FORCE=1" & shift & goto flags)
+if "%~1"=="" goto usage
+
 goto start
 
 :usage
-echo Usage: rdq [OPTIONS] ^<file_or_folder1^> [file_or_folder2 ...]
+echo Usage: x [OPTIONS] ^<file_or_folder1^> [file_or_folder2 ...]
 echo Delete files or folders with confirmation prompt.
 echo.
 echo Options:
+echo   -f, --force   Delete without confirming
+echo   -r            Accepted and ignored (folders are always recursive)
 echo   -h, --help    Display this help and exit
 echo.
 echo Supports:
-echo   - Multiple targets: rdq file1.txt file2.txt folder1
-echo   - Wildcards: rdq *.txt *.log
-echo   - Mixed: rdq *.bak folder1 oldfile.txt
+echo   - Multiple targets: x file1.txt file2.txt folder1
+echo   - Wildcards: x *.txt *.log
+echo   - Mixed: x *.bak folder1 oldfile.txt
 echo.
 echo Examples:
-echo   rdq myfile.txt
-echo   rdq *.tmp
-echo   rdq folder1 folder2
-echo   rdq *.log backup_folder old.txt
+echo   x myfile.txt
+echo   x *.tmp
+echo   x folder1 folder2
+echo   x *.log backup_folder old.txt
 exit /b 0
 
 :start
@@ -66,7 +77,8 @@ if not exist "%TARGET%" (
     goto :eof
 )
 
-:: Confirmation prompt (Enter = Yes)
+:: Confirmation prompt (Enter = Yes), skipped with -f
+if "%FORCE%"=="1" goto :delete
 set /p CONFIRM="Delete "%TARGET%"? (Y/n) "
 if /i "%CONFIRM%"=="" set CONFIRM=Y
 if /i not "%CONFIRM%"=="Y" (
@@ -75,6 +87,7 @@ if /i not "%CONFIRM%"=="Y" (
     goto :eof
 )
 
+:delete
 :: Delete folder
 if exist "%TARGET%\*" (
     set "FILES=0"
