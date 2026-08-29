@@ -42,6 +42,36 @@ call :expect "kill no args exits 1" "!errorlevel!" "1"
 call "%S%ln.bat" -s >nul 2>&1
 call :expect "ln no args exits 1" "!errorlevel!" "1"
 
+pushd "%D%"
+call "%S%touch.bat" plain.txt
+if exist plain.txt (call :expect "touch creates" 1 1) else (call :expect "touch creates" 0 1)
+for /f "usebackq delims=" %%a in (`call "%S%touch.bat" plain.txt ^| %FINDEXE% /c /v ""`) do call :expect "touch is silent" "%%a" "0"
+call "%S%touch.bat" -c ghost.txt
+if exist ghost.txt (call :expect "touch -c" 0 1) else (call :expect "touch -c" 1 1)
+call "%S%touch.bat" "no\such\dir\f.txt" 2>nul
+call :expect "touch bad path exits 1" "!errorlevel!" "1"
+call "%S%touch.bat" -Q plain.txt 2>nul
+call :expect "touch bad option exits 1" "!errorlevel!" "1"
+call "%S%touch.bat" -t 199901020304 sub
+for /f "usebackq delims=" %%a in (`powershell -NoProfile -c "(Get-Item -LiteralPath 'sub').LastWriteTime.ToString('yyyyMMddHHmm')"`) do call :expect "touch a directory" "%%a" "199901020304"
+call "%S%touch.bat" -m -t 200002020202 am.txt
+call "%S%touch.bat" -a -t 201103030303 am.txt
+for /f "usebackq delims=" %%a in (`powershell -NoProfile -c "(Get-Item -LiteralPath 'am.txt').LastWriteTime.ToString('yyyyMMddHHmm')"`) do call :expect "touch -m only" "%%a" "200002020202"
+for /f "usebackq delims=" %%a in (`powershell -NoProfile -c "(Get-Item -LiteralPath 'am.txt').LastAccessTime.ToString('yyyyMMddHHmm')"`) do call :expect "touch -a only" "%%a" "201103030303"
+call "%S%touch.bat" -r am.txt ref.txt
+for /f "usebackq delims=" %%a in (`powershell -NoProfile -c "(Get-Item -LiteralPath 'ref.txt').LastWriteTime.ToString('yyyyMMddHHmm')"`) do call :expect "touch -r" "%%a" "200002020202"
+call "%S%touch.bat" bb{1,4}.txt
+for /f "usebackq delims=" %%a in (`dir /b bb*.txt 2^>nul ^| %FINDEXE% /c /v ""`) do call :expect "touch {1,4} is two files" "%%a" "2"
+call "%S%touch.bat" cc{1..4}.txt
+for /f "usebackq delims=" %%a in (`dir /b cc*.txt 2^>nul ^| %FINDEXE% /c /v ""`) do call :expect "touch {1..4} is a range" "%%a" "4"
+call "%S%touch.bat" dd{01..10..3}.txt
+for /f "usebackq delims=" %%a in (`dir /b dd*.txt 2^>nul ^| %FINDEXE% /c /v ""`) do call :expect "touch {01..10..3} step+pad" "%%a" "4"
+call "%S%touch.bat" "co,mma.txt"
+if exist "co,mma.txt" (call :expect "touch comma in name" 1 1) else (call :expect "touch comma in name" 0 1)
+call "%S%touch.bat" -- -dashed.txt
+if exist "-dashed.txt" (call :expect "touch -- ends options" 1 1) else (call :expect "touch -- ends options" 0 1)
+popd
+
 rd /s /q "%D%" 2>nul
 echo.
 if %FAIL%==0 (echo All checks passed.) else (echo %FAIL% check^(s^) FAILED.)

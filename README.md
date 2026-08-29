@@ -22,14 +22,33 @@ test
 
 ### `touch`
 
-Create files or update timestamps. Supports wildcards and brace expansion.
+GNU `touch` semantics, including the flags, the silence, and the exit codes.
+The work is done by `touch.ps1` — cmd splits arguments on commas, so
+`f{1,4}.txt` and `a,b.txt` never survive as far as a batch script.
 
 ```cmd
-touch file.txt
-touch file{1,4}.txt        # Creates file1.txt, file2.txt, file3.txt, file4.txt
-touch file{a,b,c}.txt      # Creates filea.txt, fileb.txt, filec.txt
-touch -c existing.txt      # Only update timestamp, don't create
+touch file.txt                 # Create, or update mtime and atime
+touch -c existing.txt          # Only update; never create
+touch -a f.txt                 # Access time only (-m for modification only)
+touch -r ref.txt f.txt         # Copy ref.txt's times
+touch -d "2015-06-07 08:09" f.txt
+touch -t 202001020304.05 f.txt # [[CC]YY]MMDDhhmm[.ss]
+touch -h link.txt              # The link itself, not its target
+touch -- -weird.txt            # Everything after -- is a file name
+touch *.log                    # Wildcards
 ```
+
+Brace expansion is done here exactly as bash does it:
+
+```cmd
+touch f{1,4}.txt        # f1.txt and f4.txt          (a list, two files)
+touch f{1..4}.txt       # f1 f2 f3 f4 .txt           (a range)
+touch f{01..10..3}.txt  # f01 f04 f07 f10 .txt       (step, zero-padded)
+touch {a..c}{1,2}.log   # a1 a2 b1 b2 c1 c2 .log     (nested, cross product)
+```
+
+> Older versions of this script read `{1,4}` as the range 1–4. Bash reads it as
+> the two-item list `1, 4`; `{1..4}` is the range. The bash reading now wins.
 
 ### `x`
 
